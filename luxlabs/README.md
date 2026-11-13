@@ -18,6 +18,8 @@ Security fork of the single module `org.springframework:spring-beans` of Spring 
 - on `Class`, only `name` and the name variants (`simpleName`, `canonicalName`, `typeName`, ...) are exposed, so `class.module.classLoader` and similar paths can no longer be bound;
 - properties of type `ClassLoader` or `ProtectionDomain` (or subtypes) are ignored, also when they come from implemented interfaces (Java 8 default methods).
 
+The filter runs on every descriptor before and after generic type resolution (`buildGenericTypeAwarePropertyDescriptor`), in both introspection loops. A generic property inherited as `T getValue()`/`setValue(T)` is exposed with type `Object` by `ExtendedBeanInfo` (beans with fluent setters) and only resolves to `ClassLoader` or `ProtectionDomain` afterwards; `002546b` checks the main loop only before resolution.
+
 Refinements of the same filter taken from 5.3.39:
 
 - `Class` name variants must be of type `String`;

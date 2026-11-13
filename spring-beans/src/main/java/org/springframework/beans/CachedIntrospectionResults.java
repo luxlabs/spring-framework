@@ -300,6 +300,11 @@ public class CachedIntrospectionResults {
 									"; editor [" + pd.getPropertyEditorClass().getName() + "]" : ""));
 				}
 				pd = buildGenericTypeAwarePropertyDescriptor(beanClass, pd);
+				if (isIgnoredProperty(beanClass, pd)) {
+					// Check again on the resolved type: a generic property (e.g. as exposed
+					// by ExtendedBeanInfo with Object type) may resolve to ClassLoader
+					continue;
+				}
 				this.propertyDescriptorCache.put(pd.getName(), pd);
 			}
 
