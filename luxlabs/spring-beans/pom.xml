@@ -10,7 +10,8 @@
     (Groovy stubs, then javac, then groovyc), source/target 1.6, no extra javac arguments, like compileGroovy;
   - tests: spring-beans/src/test plus the spring-core test helpers the Gradle
     test-source-set-dependencies plugin puts on the test classpath, source/target 1.8 with -parameters;
-  - jar manifest and META-INF/license.txt, notice.txt as in the Gradle jar task.
+  - jar manifest as in the Gradle jar task; META-INF/license.txt and notice.txt are the files
+    of spring-beans-4.3.30.RELEASE.jar, kept verbatim in src/main/meta-inf (not regenerated).
 
   This POM is a build descriptor only. The POM installed (and later published) for
   org.springframework:spring-beans:4.3.30.1.RELEASE is published-pom.xml, which is the
@@ -35,9 +36,6 @@
 		<beans.groovy.dir>${repo.root}/spring-beans-groovy</beans.groovy.dir>
 		<core.test.dir>${repo.root}/spring-core/src/test/java</core.test.dir>
 		<stubs.dir>${project.build.directory}/generated-sources/groovy-stubs/main</stubs.dir>
-		<!-- notice.txt and license.txt are expanded like the Gradle jar task: ${version} and ${copyright} (build year) -->
-		<maven.build.timestamp.format>yyyy</maven.build.timestamp.format>
-		<copyright>${maven.build.timestamp}</copyright>
 
 		<springCoreVersion>4.3.30.RELEASE</springCoreVersion>
 		<groovyVersion>2.4.17</groovyVersion>
@@ -138,10 +136,10 @@
 			<resource>
 				<directory>${beans.dir}/src/main/resources</directory>
 			</resource>
+			<!-- Byte-identical to META-INF/license.txt and notice.txt of spring-beans-4.3.30.RELEASE.jar -->
 			<resource>
-				<directory>${repo.root}/src/dist</directory>
+				<directory>${project.basedir}/src/main/meta-inf</directory>
 				<targetPath>META-INF</targetPath>
-				<filtering>true</filtering>
 				<includes>
 					<include>license.txt</include>
 					<include>notice.txt</include>
