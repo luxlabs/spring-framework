@@ -1,5 +1,5 @@
 /*
- * Copyright 2002-2020 the original author or authors.
+ * Copyright 2002-2026 the original author or authors.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -20,6 +20,8 @@ import java.beans.BeanInfo;
 import java.beans.IntrospectionException;
 import java.beans.Introspector;
 import java.beans.PropertyDescriptor;
+import java.net.URL;
+import java.security.ProtectionDomain;
 import java.util.Collections;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
@@ -288,9 +290,7 @@ public class CachedIntrospectionResults {
 			// This call is slow so we do it once.
 			PropertyDescriptor[] pds = this.beanInfo.getPropertyDescriptors();
 			for (PropertyDescriptor pd : pds) {
-				if (Class.class == beanClass &&
-						("classLoader".equals(pd.getName()) ||  "protectionDomain".equals(pd.getName()))) {
-					// Ignore Class.getClassLoader() and getProtectionDomain() methods - nobody needs to bind to those
+				if (isIgnoredProperty(beanClass, pd)) {
 					continue;
 				}
 				if (logger.isTraceEnabled()) {
@@ -314,6 +314,9 @@ public class CachedIntrospectionResults {
 					for (PropertyDescriptor pd : ifcPds) {
 						if (!this.propertyDescriptorCache.containsKey(pd.getName())) {
 							pd = buildGenericTypeAwarePropertyDescriptor(beanClass, pd);
+							if (isIgnoredProperty(beanClass, pd)) {
+								continue;
+							}
 							this.propertyDescriptorCache.put(pd.getName(), pd);
 						}
 					}
@@ -326,6 +329,31 @@ public class CachedIntrospectionResults {
 		catch (IntrospectionException ex) {
 			throw new FatalBeanException("Failed to obtain BeanInfo for class [" + beanClass.getName() + "]", ex);
 		}
+	}
+
+	/**
+	 * Determine whether the given property must not be exposed for binding
+	 * (CVE-2022-22965): {@code Class} properties other than its name variants,
+	 * {@code URL} content, and properties of type {@code ClassLoader} or
+	 * {@code ProtectionDomain}, also when declared by an interface.
+	 * @param beanClass the introspected bean class
+	 * @param pd the candidate property descriptor
+	 * @return {@code true} if the property has to be skipped
+	 */
+	private static boolean isIgnoredProperty(Class<?> beanClass, PropertyDescriptor pd) {
+		if (Class.class == beanClass && !("name".equals(pd.getName()) ||
+				(pd.getName().endsWith("Name") && String.class == pd.getPropertyType()))) {
+			// Only allow all name variants of Class properties
+			return true;
+		}
+		if (URL.class == beanClass && "content".equals(pd.getName())) {
+			// Only allow URL attribute introspection, not content resolution
+			return true;
+		}
+		Class<?> propertyType = pd.getPropertyType();
+		// Ignore ClassLoader and ProtectionDomain types - nobody needs to bind to those
+		return (propertyType != null && (ClassLoader.class.isAssignableFrom(propertyType) ||
+				ProtectionDomain.class.isAssignableFrom(propertyType)));
 	}
 
 	BeanInfo getBeanInfo() {
