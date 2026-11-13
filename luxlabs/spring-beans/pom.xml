@@ -1,0 +1,404 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  LuxLabs service build of the spring-beans module only (4.3.30.1.RELEASE).
+
+  The Gradle 4.10.2 build of the 4.3.x line no longer resolves its build plugins
+  (repo.spring.io/plugins-release answers 401), so this POM rebuilds the single module
+  from the repository sources, replicating build.gradle:
+  - spring-beans main sources: javac, source/target 1.6, UTF-8, the -Xlint list and -Werror of compileJava;
+  - spring-beans-groovy (merged into the spring-beans jar): Java and Groovy compiled jointly
+    (Groovy stubs, then javac, then groovyc), source/target 1.6, no extra javac arguments, like compileGroovy;
+  - tests: spring-beans/src/test plus the spring-core test helpers the Gradle
+    test-source-set-dependencies plugin puts on the test classpath, source/target 1.8 with -parameters;
+  - jar manifest and META-INF/license.txt, notice.txt as in the Gradle jar task.
+
+  This POM is a build descriptor only. The POM installed (and later published) for
+  org.springframework:spring-beans:4.3.30.1.RELEASE is published-pom.xml, which is the
+  Maven Central spring-beans-4.3.30.RELEASE.pom with the version changed.
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+		xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+		xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+	<modelVersion>4.0.0</modelVersion>
+
+	<groupId>org.springframework</groupId>
+	<artifactId>spring-beans</artifactId>
+	<version>4.3.30.1.RELEASE</version>
+	<packaging>jar</packaging>
+	<name>Spring Beans</name>
+	<description>Spring Beans</description>
+
+	<properties>
+		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+		<repo.root>${project.basedir}/../..</repo.root>
+		<beans.dir>${repo.root}/spring-beans</beans.dir>
+		<beans.groovy.dir>${repo.root}/spring-beans-groovy</beans.groovy.dir>
+		<core.test.dir>${repo.root}/spring-core/src/test/java</core.test.dir>
+		<stubs.dir>${project.build.directory}/generated-sources/groovy-stubs/main</stubs.dir>
+		<!-- notice.txt and license.txt are expanded like the Gradle jar task: ${version} and ${copyright} (build year) -->
+		<maven.build.timestamp.format>yyyy</maven.build.timestamp.format>
+		<copyright>${maven.build.timestamp}</copyright>
+
+		<springCoreVersion>4.3.30.RELEASE</springCoreVersion>
+		<groovyVersion>2.4.17</groovyVersion>
+		<snakeyamlVersion>1.17</snakeyamlVersion>
+		<junitVersion>4.12</junitVersion>
+		<hamcrestVersion>1.3</hamcrestVersion>
+		<mockitoVersion>1.10.19</mockitoVersion>
+		<log4jVersion>1.2.17</log4jVersion>
+		<tomcatVersion>8.5.45</tomcatVersion>
+	</properties>
+
+	<dependencies>
+		<!-- Same dependencies, scopes and optional flags as spring-beans-4.3.30.RELEASE.pom on Maven Central -->
+		<dependency>
+			<groupId>org.springframework</groupId>
+			<artifactId>spring-core</artifactId>
+			<version>${springCoreVersion}</version>
+			<scope>compile</scope>
+		</dependency>
+		<dependency>
+			<groupId>javax.el</groupId>
+			<artifactId>javax.el-api</artifactId>
+			<version>2.2.5</version>
+			<scope>compile</scope>
+			<optional>true</optional>
+		</dependency>
+		<dependency>
+			<groupId>javax.inject</groupId>
+			<artifactId>javax.inject</artifactId>
+			<version>1</version>
+			<scope>compile</scope>
+			<optional>true</optional>
+		</dependency>
+		<dependency>
+			<groupId>org.codehaus.groovy</groupId>
+			<artifactId>groovy-all</artifactId>
+			<version>${groovyVersion}</version>
+			<scope>compile</scope>
+			<optional>true</optional>
+		</dependency>
+		<dependency>
+			<groupId>org.yaml</groupId>
+			<artifactId>snakeyaml</artifactId>
+			<version>${snakeyamlVersion}</version>
+			<scope>compile</scope>
+			<optional>true</optional>
+		</dependency>
+
+		<!-- Test dependencies from build.gradle (common testCompile plus spring-beans testCompile) -->
+		<dependency>
+			<groupId>junit</groupId>
+			<artifactId>junit</artifactId>
+			<version>${junitVersion}</version>
+			<scope>test</scope>
+			<exclusions>
+				<exclusion>
+					<groupId>org.hamcrest</groupId>
+					<artifactId>hamcrest-core</artifactId>
+				</exclusion>
+			</exclusions>
+		</dependency>
+		<dependency>
+			<groupId>org.mockito</groupId>
+			<artifactId>mockito-core</artifactId>
+			<version>${mockitoVersion}</version>
+			<scope>test</scope>
+			<exclusions>
+				<exclusion>
+					<groupId>org.hamcrest</groupId>
+					<artifactId>hamcrest-core</artifactId>
+				</exclusion>
+			</exclusions>
+		</dependency>
+		<dependency>
+			<groupId>org.hamcrest</groupId>
+			<artifactId>hamcrest-all</artifactId>
+			<version>${hamcrestVersion}</version>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>log4j</groupId>
+			<artifactId>log4j</artifactId>
+			<version>${log4jVersion}</version>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>org.apache.tomcat.embed</groupId>
+			<artifactId>tomcat-embed-core</artifactId>
+			<version>${tomcatVersion}</version>
+			<scope>test</scope>
+		</dependency>
+	</dependencies>
+
+	<build>
+		<sourceDirectory>${beans.dir}/src/main/java</sourceDirectory>
+		<testSourceDirectory>${beans.dir}/src/test/java</testSourceDirectory>
+		<resources>
+			<resource>
+				<directory>${beans.dir}/src/main/resources</directory>
+			</resource>
+			<resource>
+				<directory>${repo.root}/src/dist</directory>
+				<targetPath>META-INF</targetPath>
+				<filtering>true</filtering>
+				<includes>
+					<include>license.txt</include>
+					<include>notice.txt</include>
+				</includes>
+			</resource>
+		</resources>
+		<testResources>
+			<testResource>
+				<directory>${beans.dir}/src/test/resources</directory>
+			</testResource>
+		</testResources>
+
+		<plugins>
+			<plugin>
+				<groupId>org.codehaus.mojo</groupId>
+				<artifactId>build-helper-maven-plugin</artifactId>
+				<version>3.6.0</version>
+				<executions>
+					<!-- Only for the -sources.jar: compilation of these roots is configured explicitly below -->
+					<execution>
+						<id>add-groovy-module-sources</id>
+						<phase>generate-sources</phase>
+						<goals>
+							<goal>add-source</goal>
+						</goals>
+						<configuration>
+							<sources>
+								<source>${beans.groovy.dir}/src/main/java</source>
+								<source>${beans.groovy.dir}/src/main/groovy</source>
+							</sources>
+						</configuration>
+					</execution>
+				</executions>
+			</plugin>
+
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-resources-plugin</artifactId>
+				<version>3.3.1</version>
+			</plugin>
+
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-compiler-plugin</artifactId>
+				<version>3.13.0</version>
+				<executions>
+					<!-- compileJava of spring-beans -->
+					<execution>
+						<id>default-compile</id>
+						<configuration>
+							<compileSourceRoots>
+								<compileSourceRoot>${beans.dir}/src/main/java</compileSourceRoot>
+							</compileSourceRoots>
+							<source>1.6</source>
+							<target>1.6</target>
+							<encoding>UTF-8</encoding>
+							<compilerArgs>
+								<arg>-Xlint:serial</arg>
+								<arg>-Xlint:varargs</arg>
+								<arg>-Xlint:cast</arg>
+								<arg>-Xlint:classfile</arg>
+								<arg>-Xlint:dep-ann</arg>
+								<arg>-Xlint:divzero</arg>
+								<arg>-Xlint:empty</arg>
+								<arg>-Xlint:finally</arg>
+								<arg>-Xlint:overrides</arg>
+								<arg>-Xlint:path</arg>
+								<arg>-Xlint:processing</arg>
+								<arg>-Xlint:static</arg>
+								<arg>-Xlint:try</arg>
+								<arg>-Xlint:fallthrough</arg>
+								<arg>-Xlint:rawtypes</arg>
+								<arg>-Xlint:deprecation</arg>
+								<arg>-Xlint:unchecked</arg>
+								<arg>-Xlint:-options</arg>
+								<arg>-Werror</arg>
+							</compilerArgs>
+						</configuration>
+					</execution>
+					<!-- compileGroovy of spring-beans-groovy, Java part, against the Groovy stubs -->
+					<execution>
+						<id>compile-groovy-module-java</id>
+						<phase>process-classes</phase>
+						<goals>
+							<goal>compile</goal>
+						</goals>
+						<configuration>
+							<compileSourceRoots>
+								<compileSourceRoot>${beans.groovy.dir}/src/main/java</compileSourceRoot>
+								<compileSourceRoot>${stubs.dir}</compileSourceRoot>
+							</compileSourceRoots>
+							<source>1.6</source>
+							<target>1.6</target>
+							<encoding>UTF-8</encoding>
+							<compilerArgs>
+								<arg>-Xlint:-options</arg>
+							</compilerArgs>
+						</configuration>
+					</execution>
+					<!-- compileTestJava -->
+					<execution>
+						<id>default-testCompile</id>
+						<configuration>
+							<compileSourceRoots>
+								<compileSourceRoot>${beans.dir}/src/test/java</compileSourceRoot>
+								<compileSourceRoot>${core.test.dir}</compileSourceRoot>
+							</compileSourceRoots>
+							<testIncludes>
+								<testInclude>org/springframework/beans/**</testInclude>
+								<testInclude>org/springframework/tests/**</testInclude>
+								<testInclude>org/springframework/stereotype/**</testInclude>
+								<testInclude>org/springframework/util/SerializationTestUtils.java</testInclude>
+							</testIncludes>
+							<testExcludes>
+								<testExclude>org/springframework/tests/TestGroupTests.java</testExclude>
+							</testExcludes>
+							<testSource>1.8</testSource>
+							<testTarget>1.8</testTarget>
+							<encoding>UTF-8</encoding>
+							<compilerArgs>
+								<arg>-parameters</arg>
+							</compilerArgs>
+						</configuration>
+					</execution>
+				</executions>
+			</plugin>
+
+			<plugin>
+				<groupId>org.codehaus.gmavenplus</groupId>
+				<artifactId>gmavenplus-plugin</artifactId>
+				<version>1.13.1</version>
+				<configuration>
+					<sources>
+						<source>
+							<directory>${beans.groovy.dir}/src/main/groovy</directory>
+							<includes>
+								<include>**/*.groovy</include>
+							</includes>
+						</source>
+					</sources>
+					<stubsOutputDirectory>${stubs.dir}</stubsOutputDirectory>
+					<targetBytecode>1.6</targetBytecode>
+					<sourceEncoding>UTF-8</sourceEncoding>
+				</configuration>
+				<executions>
+					<execution>
+						<id>groovy-stubs</id>
+						<phase>compile</phase>
+						<goals>
+							<goal>generateStubs</goal>
+						</goals>
+					</execution>
+					<execution>
+						<id>groovy-compile</id>
+						<phase>process-classes</phase>
+						<goals>
+							<goal>compile</goal>
+							<goal>removeStubs</goal>
+						</goals>
+					</execution>
+				</executions>
+				<dependencies>
+					<dependency>
+						<groupId>org.codehaus.groovy</groupId>
+						<artifactId>groovy-all</artifactId>
+						<version>${groovyVersion}</version>
+					</dependency>
+				</dependencies>
+			</plugin>
+
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-surefire-plugin</artifactId>
+				<version>2.22.2</version>
+				<configuration>
+					<includes>
+						<include>**/*Tests.java</include>
+						<include>**/*Test.java</include>
+					</includes>
+					<excludes>
+						<exclude>**/Abstract*.java</exclude>
+						<exclude>**/*$*</exclude>
+					</excludes>
+					<systemPropertyVariables>
+						<java.awt.headless>true</java.awt.headless>
+					</systemPropertyVariables>
+				</configuration>
+			</plugin>
+
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-jar-plugin</artifactId>
+				<version>3.4.1</version>
+				<configuration>
+					<archive>
+						<addMavenDescriptor>false</addMavenDescriptor>
+						<manifest>
+							<addDefaultEntries>false</addDefaultEntries>
+						</manifest>
+						<manifestEntries>
+							<Implementation-Title>spring-beans</Implementation-Title>
+							<Implementation-Version>${project.version}</Implementation-Version>
+							<Created-By>${java.version} (${java.specification.vendor})</Created-By>
+						</manifestEntries>
+					</archive>
+				</configuration>
+			</plugin>
+
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-source-plugin</artifactId>
+				<version>3.3.1</version>
+				<configuration>
+					<archive>
+						<addMavenDescriptor>false</addMavenDescriptor>
+						<manifest>
+							<addDefaultEntries>false</addDefaultEntries>
+						</manifest>
+					</archive>
+				</configuration>
+				<executions>
+					<execution>
+						<id>attach-sources</id>
+						<phase>package</phase>
+						<goals>
+							<goal>jar-no-fork</goal>
+						</goals>
+					</execution>
+				</executions>
+			</plugin>
+
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-install-plugin</artifactId>
+				<version>3.1.2</version>
+				<executions>
+					<!-- The build POM is not installed: published-pom.xml is the artifact POM -->
+					<execution>
+						<id>default-install</id>
+						<configuration>
+							<skip>true</skip>
+						</configuration>
+					</execution>
+					<execution>
+						<id>install-published</id>
+						<phase>install</phase>
+						<goals>
+							<goal>install-file</goal>
+						</goals>
+						<configuration>
+							<file>${project.build.directory}/${project.build.finalName}.jar</file>
+							<sources>${project.build.directory}/${project.build.finalName}-sources.jar</sources>
+							<pomFile>${project.basedir}/published-pom.xml</pomFile>
+						</configuration>
+					</execution>
+				</executions>
+			</plugin>
+		</plugins>
+	</build>
+</project>
