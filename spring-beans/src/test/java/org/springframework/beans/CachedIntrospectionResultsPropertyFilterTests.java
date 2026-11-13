@@ -184,6 +184,103 @@ public class CachedIntrospectionResultsPropertyFilterTests {
 		assertEquals(18430, bw.getPropertyValue("url.port"));
 	}
 
+	@Test
+	public void genericClassLoaderPropertyWithFluentSetterIsNotExposed() {
+		RecordingClassLoader loader = new RecordingClassLoader();
+		FluentLoaderBean bean = new FluentLoaderBean();
+		bean.setValue(loader);
+		BeanWrapper bw = new BeanWrapperImpl(bean);
+		assertNull(CachedIntrospectionResults.forClass(FluentLoaderBean.class).getPropertyDescriptor("value"));
+		assertNull(BeanUtils.getPropertyDescriptor(FluentLoaderBean.class, "value"));
+		assertFalse(bw.isReadableProperty("value"));
+		assertFalse(bw.isWritableProperty("value"));
+		try {
+			bw.getPropertyValue("value");
+			fail("Should have thrown NotReadablePropertyException");
+		}
+		catch (NotReadablePropertyException ex) {
+			// expected
+		}
+		try {
+			bw.setPropertyValue("value", new RecordingClassLoader());
+			fail("Should have thrown NotWritablePropertyException");
+		}
+		catch (NotWritablePropertyException ex) {
+			// expected
+		}
+		assertSame(loader, bean.getValue());
+		// the fluent setter of the same bean stays usable
+		assertTrue(bw.isWritableProperty("label"));
+	}
+
+	@Test
+	public void nestedGenericClassLoaderPropertyWithFluentSetterIsNotWritable() {
+		RecordingClassLoader loader = new RecordingClassLoader();
+		FluentLoaderBean bean = new FluentLoaderBean();
+		bean.setValue(loader);
+		BeanWrapper bw = new BeanWrapperImpl(bean);
+		assertFalse(bw.isWritableProperty("value.defaultAssertionStatus"));
+		try {
+			bw.setPropertyValue("value.defaultAssertionStatus", "true");
+			fail("Should have thrown NotWritablePropertyException");
+		}
+		catch (NotWritablePropertyException ex) {
+			// expected
+		}
+		assertEquals(0, loader.defaultAssertionStatusCalls);
+	}
+
+	@Test
+	public void genericProtectionDomainPropertyWithFluentSetterIsNotExposed() {
+		FluentDomainBean bean = new FluentDomainBean();
+		bean.setValue(new ProtectionDomain(null, null, new RecordingClassLoader(), null));
+		BeanWrapper bw = new BeanWrapperImpl(bean);
+		assertNull(CachedIntrospectionResults.forClass(FluentDomainBean.class).getPropertyDescriptor("value"));
+		assertNull(BeanUtils.getPropertyDescriptor(FluentDomainBean.class, "value"));
+		assertFalse(bw.isReadableProperty("value"));
+		assertFalse(bw.isWritableProperty("value"));
+		try {
+			bw.setPropertyValue("value", new ProtectionDomain(null, null));
+			fail("Should have thrown NotWritablePropertyException");
+		}
+		catch (NotWritablePropertyException ex) {
+			// expected
+		}
+	}
+
+	@Test
+	public void nestedGenericProtectionDomainPropertyWithFluentSetterIsNotAccessible() {
+		RecordingClassLoader loader = new RecordingClassLoader();
+		FluentDomainBean bean = new FluentDomainBean();
+		bean.setValue(new ProtectionDomain(null, null, loader, null));
+		BeanWrapper bw = new BeanWrapperImpl(bean);
+		assertFalse(bw.isReadableProperty("value.classLoader"));
+		assertFalse(bw.isWritableProperty("value.classLoader.defaultAssertionStatus"));
+		try {
+			bw.getPropertyValue("value.classLoader");
+			fail("Should have thrown NotReadablePropertyException");
+		}
+		catch (NotReadablePropertyException ex) {
+			// expected
+		}
+		try {
+			bw.setPropertyValue("value.classLoader.defaultAssertionStatus", "true");
+			fail("Should have thrown NotWritablePropertyException");
+		}
+		catch (NotWritablePropertyException ex) {
+			// expected
+		}
+		assertEquals(0, loader.defaultAssertionStatusCalls);
+	}
+
+	@Test
+	public void genericClassLoaderPropertyWithoutFluentSetterIsNotExposed() {
+		BeanWrapper bw = new BeanWrapperImpl(new PlainLoaderBean());
+		assertNull(CachedIntrospectionResults.forClass(PlainLoaderBean.class).getPropertyDescriptor("value"));
+		assertFalse(bw.isReadableProperty("value"));
+		assertFalse(bw.isWritableProperty("value"));
+	}
+
 
 	public static class SimpleBean {
 
@@ -273,6 +370,61 @@ public class CachedIntrospectionResultsPropertyFilterTests {
 
 		public void setUrl(URL url) {
 			this.url = url;
+		}
+	}
+
+
+	public static class GenericHolder<T> {
+
+		private T value;
+
+		public T getValue() {
+			return this.value;
+		}
+
+		public void setValue(T value) {
+			this.value = value;
+		}
+	}
+
+
+	public static class FluentLoaderBean extends GenericHolder<ClassLoader> {
+
+		private String label;
+
+		public FluentLoaderBean setLabel(String label) {
+			this.label = label;
+			return this;
+		}
+	}
+
+
+	public static class FluentDomainBean extends GenericHolder<ProtectionDomain> {
+
+		private String label;
+
+		public FluentDomainBean setLabel(String label) {
+			this.label = label;
+			return this;
+		}
+	}
+
+
+	public static class PlainLoaderBean extends GenericHolder<ClassLoader> {
+	}
+
+
+	public static class RecordingClassLoader extends ClassLoader {
+
+		int defaultAssertionStatusCalls;
+
+		RecordingClassLoader() {
+			super(null);
+		}
+
+		@Override
+		public void setDefaultAssertionStatus(boolean enabled) {
+			this.defaultAssertionStatusCalls++;
 		}
 	}
 
