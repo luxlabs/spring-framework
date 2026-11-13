@@ -1,5 +1,9 @@
 /*
- * Copyright 2002-2026 the original author or authors.
+ * Copyright 2002-2020 the original author or authors.
+ *
+ * Modified by LuxLabs in 2026: refined PropertyDescriptor filtering for
+ * CVE-2022-22965 (backport of 002546b from Spring Framework 5.3.18, with
+ * related refinements); see luxlabs/README.md.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
